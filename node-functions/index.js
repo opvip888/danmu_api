@@ -55,5 +55,13 @@ export const onRequest = async (context) => {
 
   // 传递带完整 URL 的 request 和 env 给核心处理函数
   const response = await handleRequestWithTrace(modifiedRequest, env, "edgeone", clientIp, context);
-  return await compressUiResponse(modifiedRequest, response);
+  const finalResponse = await compressUiResponse(modifiedRequest, response);
+  if (modifiedRequest.headers.get('x-cue-probe') === 'enc-v1') {
+    const headers = new Headers(finalResponse.headers);
+    headers.set('X-Cue-Observed-Accept', modifiedRequest.headers.get('accept-encoding') || 'none');
+    headers.set('X-Cue-Observed-Path', new URL(modifiedRequest.url).pathname);
+    headers.set('X-Cue-Origin-Encoding', finalResponse.headers.get('content-encoding') || 'identity');
+    return new Response(finalResponse.body, { status: finalResponse.status, statusText: finalResponse.statusText, headers });
+  }
+  return finalResponse;
 };
