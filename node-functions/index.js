@@ -1,4 +1,5 @@
 import { handleRequestWithTrace } from '../danmu_api/worker.js';
+import { compressUiResponse } from './response-compression.js';
 
 export const onRequest = async (context) => {
   const { request, env } = context;
@@ -53,5 +54,6 @@ export const onRequest = async (context) => {
   }
 
   // 传递带完整 URL 的 request 和 env 给核心处理函数
-  return await handleRequestWithTrace(modifiedRequest, env, "edgeone", clientIp, context);
+  const response = await handleRequestWithTrace(modifiedRequest, env, "edgeone", clientIp, context);
+  return await compressUiResponse(modifiedRequest, response);
 };
